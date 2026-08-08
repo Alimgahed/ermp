@@ -40,13 +40,10 @@ class EnterpriseCanvas extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final gutter = EnterpriseBreakpoints.gutter(width);
     return Align(
-      alignment: AlignmentDirectional.topCenter,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(gutter, 28, gutter, 48),
-          child: child,
-        ),
+      alignment: AlignmentDirectional.topStart,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
+        child: child,
       ),
     );
   }

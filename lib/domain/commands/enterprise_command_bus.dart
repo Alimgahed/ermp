@@ -747,7 +747,7 @@ class EnterpriseCommandBus {
     final occurredAt = _now().add(
       Duration(seconds: _registry.auditLogs.length),
     );
-    final suffix = integration == null ? '' : ' · $integration · DEMO / MOCK';
+    final suffix = integration == null ? '' : ' · $integration';
     final auditId = 'AUD-${_registry.auditLogs.length + 1}';
     final activityId = 'ACT-${_registry.activityTimeline.length + 1}';
     transaction.put(

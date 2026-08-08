@@ -4,12 +4,12 @@ import 'package:flutter/services.dart';
 import '../../core/layout/enterprise_breakpoints.dart';
 import '../../store/demo_store.dart';
 import '../../models/domain.dart';
-import '../portals/portal_pages.dart';
 import '../portals/shared/notification_hub_dialog.dart';
 import '../portals/shared/demo_director_panel.dart';
 import 'enterprise_navigation.dart';
 import 'enterprise_top_bar.dart';
 import 'shell_navigation.dart';
+import 'workspace_page_cache.dart';
 
 export 'enterprise_top_bar.dart' show RoleMenu;
 
@@ -27,6 +27,7 @@ class _AppShellState extends State<AppShell> {
 
   void _selectPage(String value) {
     if (value == page) return;
+    widget.store.prefetchForPage(value);
     setState(() => page = value);
   }
 
@@ -35,6 +36,33 @@ class _AppShellState extends State<AppShell> {
     builder: (context) => GlobalSearchDialog(store: widget.store),
   );
 
+  late AppRole _lastRole;
+  late bool _lastHasInterviews;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastRole = widget.store.role;
+    _lastHasInterviews = widget.store.hasAssignedInterviews;
+    widget.store.prefetchForPage(page);
+    widget.store.addListener(_onStoreChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  void _onStoreChanged() {
+    if (_lastRole != widget.store.role || _lastHasInterviews != widget.store.hasAssignedInterviews) {
+      setState(() {
+        _lastRole = widget.store.role;
+        _lastHasInterviews = widget.store.hasAssignedInterviews;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -42,7 +70,10 @@ class _AppShellState extends State<AppShell> {
     final compact = viewport == EnterpriseViewport.compact;
     final tablet = viewport == EnterpriseViewport.tablet;
     final expandedNavigation = !compact && !tablet;
-    final pages = shellPageIds(widget.store.role, isInterviewer: widget.store.hasAssignedInterviews);
+    final pages = shellPageIds(
+      _lastRole,
+      isInterviewer: _lastHasInterviews,
+    );
     if (!pages.contains(page)) page = 'overview';
 
     return Shortcuts(
@@ -77,17 +108,24 @@ class _AppShellState extends State<AppShell> {
         child: Focus(
           autofocus: true,
           child: Scaffold(
-            backgroundColor: widget.store.role == AppRole.candidate ? const Color(0xFF0F172A) : const Color(0xFFF7F9FC),
+            backgroundColor: widget.store.role == AppRole.candidate
+                ? const Color(0xFF0F172A)
+                : const Color(0xFFF7F9FC),
             key: scaffoldKey,
             drawer: compact || tablet
                 ? Drawer(
                     width: 304,
-                    child: EnterpriseNavigation(
-                      store: widget.store,
-                      selectedPage: page,
-                      expanded: true,
-                      onSelected: _selectPage,
-                      closeDrawer: () => Navigator.pop(context),
+                    child: RepaintBoundary(
+                      child: ListenableBuilder(
+                        listenable: widget.store,
+                        builder: (context, _) => EnterpriseNavigation(
+                          store: widget.store,
+                          selectedPage: page,
+                          expanded: true,
+                          onSelected: _selectPage,
+                          closeDrawer: () => Navigator.pop(context),
+                        ),
+                      ),
                     ),
                   )
                 : null,
@@ -98,73 +136,59 @@ class _AppShellState extends State<AppShell> {
             body: Row(
               children: [
                 if (!compact)
-                  SizedBox(
-                    width: expandedNavigation ? 260 : 80,
-                    child: EnterpriseNavigation(
-                      store: widget.store,
-                      selectedPage: page,
-                      expanded: expandedNavigation,
-                      onSelected: _selectPage,
+                  RepaintBoundary(
+                    child: SizedBox(
+                      width: expandedNavigation ? 260 : 80,
+                      child: ListenableBuilder(
+                        listenable: widget.store,
+                        builder: (context, _) => EnterpriseNavigation(
+                          store: widget.store,
+                          selectedPage: page,
+                          expanded: expandedNavigation,
+                          onSelected: _selectPage,
+                        ),
+                      ),
                     ),
                   ),
                 Expanded(
                   child: Column(
                     children: [
                       if (widget.store.role != AppRole.candidate)
-                        EnterpriseTopBar(
-                          store: widget.store,
-                          page: page,
-                          showNavigationButton: compact || tablet,
-                          onOpenNavigation: () =>
-                              scaffoldKey.currentState?.openDrawer(),
-                          onOpenNotifications: () {
-                            showDialog(
-                              context: context,
-                              builder: (context) => NotificationHubDialog(
-                                store: widget.store,
-                                onNavigate: (page) {
-                                  Navigator.pop(context); // Close dialog
-                                  _selectPage(page);
-                                },
-                              ),
-                            );
-                          },
-                          onOpenSearch: _openSearch,
+                        RepaintBoundary(
+                          child: EnterpriseTopBar(
+                            store: widget.store,
+                            page: page,
+                              showNavigationButton: compact || tablet,
+                              onOpenNavigation: () =>
+                                  scaffoldKey.currentState?.openDrawer(),
+                              onOpenNotifications: () {
+                                showDialog(
+                                  context: context,
+                                  builder: (context) => NotificationHubDialog(
+                                    store: widget.store,
+                                    onNavigate: (targetPage) {
+                                      Navigator.pop(context);
+                                      _selectPage(targetPage);
+                                    },
+                                  ),
+                                );
+                              },
+                            onOpenSearch: _openSearch,
+                          ),
                         ),
                       Expanded(
                         child: SafeArea(
                           top: false,
-                          child: SingleChildScrollView(
-                            keyboardDismissBehavior:
-                                ScrollViewKeyboardDismissBehavior.onDrag,
+                          child: NotificationListener<ShellNavigateNotification>(
+                            onNotification: (notification) {
+                              _selectPage(notification.page);
+                              return true;
+                            },
                             child: EnterpriseCanvas(
-                              child: AnimatedSwitcher(
-                                duration:
-                                    MediaQuery.disableAnimationsOf(context)
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 180),
-                                switchInCurve: Curves.easeOutCubic,
-                                switchOutCurve: Curves.easeInCubic,
-                                transitionBuilder: (child, animation) =>
-                                    FadeTransition(
-                                      opacity: animation,
-                                      child: child,
-                                    ),
-                                child: KeyedSubtree(
-                                  key: ValueKey(
-                                    '${widget.store.role.name}:$page',
-                                  ),
-                                  child: NotificationListener<ShellNavigateNotification>(
-                                    onNotification: (notification) {
-                                      _selectPage(notification.page);
-                                      return true;
-                                    },
-                                    child: PortalPage(
-                                      store: widget.store,
-                                      page: page,
-                                    ),
-                                  ),
-                                ),
+                              child: WorkspacePageCache(
+                                store: widget.store,
+                                activePage: page,
+                                  pageIds: pages,
                               ),
                             ),
                           ),
@@ -179,6 +203,7 @@ class _AppShellState extends State<AppShell> {
         ),
       ),
     );
+    
   }
 }
 

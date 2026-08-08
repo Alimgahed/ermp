@@ -48,7 +48,26 @@ class _EnterpriseCandidateIntelligenceWorkspaceState
     super.dispose();
   }
 
+  List<Candidate>? _cachedCandidates;
+
+  void _invalidateCache() {
+    _cachedCandidates = null;
+  }
+
+  @override
+  void didUpdateWidget(covariant EnterpriseCandidateIntelligenceWorkspace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _invalidateCache();
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _invalidateCache();
+  }
+
   List<Candidate> get _filteredCandidates {
+    if (_cachedCandidates != null) return _cachedCandidates!;
     final normalizedQuery = _query.trim().toLowerCase();
     final normalizedSkill = _skill.trim().toLowerCase();
     final result = widget.store.candidates
@@ -80,6 +99,7 @@ class _EnterpriseCandidateIntelligenceWorkspaceState
           ? b.matchScore.compareTo(a.matchScore)
           : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
     );
+    _cachedCandidates = result;
     return result;
   }
 

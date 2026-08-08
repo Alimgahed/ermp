@@ -35,6 +35,91 @@ class DemoStore extends ChangeNotifier {
   late SlaService _sla;
   StreamSubscription<CommittedDomainEvent>? _commits;
 
+  // Cached materialized views — invalidated on domain commits only.
+  UnmodifiableListView<Requisition>? _cachedRequisitions;
+  UnmodifiableListView<HiringRequest>? _cachedHiringRequests;
+  UnmodifiableListView<Candidate>? _cachedCandidates;
+  UnmodifiableListView<NotificationItem>? _cachedNotifications;
+  UnmodifiableListView<AuditItem>? _cachedAudit;
+  UnmodifiableListView<ActivityItem>? _cachedActivity;
+  UnmodifiableListView<ChannelMetric>? _cachedChannels;
+  int? _cachedUnreadNotifications;
+  int? _cachedNewRequisitions;
+  int? _cachedTalentPoolCount;
+  int? _cachedActiveCandidates;
+  int? _cachedPendingFeedback;
+  int? _cachedPublishedRequisitions;
+  int? _cachedPendingApprovals;
+  int? _cachedManagerOpenRequisitions;
+  int? _cachedManagerDecisionReady;
+  int? _cachedManagerUpcomingInterviews;
+  final Map<String, List<Application>> _applicationCache = {};
+
+  void _invalidateCache() {
+    _cachedRequisitions = null;
+    _cachedHiringRequests = null;
+    _cachedCandidates = null;
+    _cachedNotifications = null;
+    _cachedAudit = null;
+    _cachedActivity = null;
+    _cachedChannels = null;
+    _cachedUnreadNotifications = null;
+    _cachedNewRequisitions = null;
+    _cachedTalentPoolCount = null;
+    _cachedActiveCandidates = null;
+    _cachedPendingFeedback = null;
+    _cachedPublishedRequisitions = null;
+    _cachedPendingApprovals = null;
+    _cachedManagerOpenRequisitions = null;
+    _cachedManagerDecisionReady = null;
+    _cachedManagerUpcomingInterviews = null;
+    _applicationCache.clear();
+  }
+
+  /// Preloads data required by a workspace without loading unrelated modules.
+  void prefetchForPage(String page) {
+    switch (page) {
+      case 'overview':
+        prefetchForPage('requisitions');
+      case 'requisitions':
+      case 'publishing':
+        requisitions;
+        _readModel.departments;
+        _readModel.enterpriseSkills;
+        _readModel.users;
+      case 'candidates':
+      case 'talent':
+        candidates;
+        requisitions;
+      case 'interviews':
+      case 'my_interviews':
+        candidates;
+        notifications;
+      case 'offers':
+        candidates;
+        requisitions;
+      case 'messages':
+        notifications;
+      case 'applications':
+      case 'jobs':
+      case 'profile':
+        candidatePortalCandidate;
+        applicationsForCandidate(candidatePortalCandidate);
+      case 'analytics':
+      case 'audit':
+        audit;
+        activityTimeline;
+      case 'administration':
+      case 'workflow':
+        masterData.departments;
+      case 'workforce':
+        hiringRequests;
+        requisitions;
+      default:
+        break;
+    }
+  }
+
   bool signedIn = false;
   bool isArabic = false;
   AppRole role = AppRole.hr;
@@ -46,12 +131,15 @@ class DemoStore extends ChangeNotifier {
 
   Locale get locale => Locale(isArabic ? 'ar' : 'en');
 
-  UnmodifiableListView<Requisition> get requisitions => UnmodifiableListView(
-    _session.registry.requisitions.values.toList(growable: false).reversed,
-  );
+  UnmodifiableListView<Requisition> get requisitions =>
+      _cachedRequisitions ??= UnmodifiableListView(
+        _session.registry.requisitions.values.toList(growable: false).reversed,
+      );
 
   UnmodifiableListView<HiringRequest> get hiringRequests =>
-      UnmodifiableListView(_session.registry.hiringRequests.values.toList(growable: false).reversed);
+      _cachedHiringRequests ??= UnmodifiableListView(
+        _session.registry.hiringRequests.values.toList(growable: false).reversed,
+      );
 
   dynamic getRequisitionDraft(String draftId) => _session.registry.requisitionDrafts[draftId];
 
@@ -89,7 +177,7 @@ class DemoStore extends ChangeNotifier {
     );
     _session.registry.notifications[notification.id] = notification;
     
-    notifyListeners();
+    _notifyDirectMutation();
   }
 
   void assignRecruiter(String requestId, String recruiterId) {
@@ -111,8 +199,13 @@ class DemoStore extends ChangeNotifier {
         ],
       );
       _session.registry.hiringRequests[requestId] = updated;
-      notifyListeners();
+      _notifyDirectMutation();
     }
+  }
+
+  void _notifyDirectMutation() {
+    _invalidateCache();
+    notifyListeners();
   }
 
   void returnHiringRequest(String requestId, String reason, String requestedChanges) {
@@ -151,7 +244,7 @@ class DemoStore extends ChangeNotifier {
       );
       _session.registry.notifications[notification.id] = notification;
       
-      notifyListeners();
+      _notifyDirectMutation();
     }
   }
 
@@ -162,18 +255,18 @@ class DemoStore extends ChangeNotifier {
         stage: RequestStage.closed,
         completedAt: DateTime.now(),
       );
-      notifyListeners();
+      _notifyDirectMutation();
     }
   }
   
-  int get unreadNotificationsCount => 
+  int get unreadNotificationsCount => _cachedUnreadNotifications ??=
       notifications.where((n) => !n.isRead).length;
 
   bool get hasAssignedInterviews => true; // Re-adding the missing property
   
   void addHiringRequest(HiringRequest req) {
     _session.registry.hiringRequests[req.id] = req;
-    notifyListeners();
+    _notifyDirectMutation();
   }
 
   void markAllNotificationsRead() {
@@ -184,65 +277,76 @@ class DemoStore extends ChangeNotifier {
         changed = true;
       }
     }
-    if (changed) notifyListeners();
+    if (changed) _notifyDirectMutation();
   }
 
-  UnmodifiableListView<Candidate> get candidates => UnmodifiableListView(
-    _session.registry.candidates.values.toList(growable: false),
-  );
+  UnmodifiableListView<Candidate> get candidates =>
+      _cachedCandidates ??= UnmodifiableListView(
+        _session.registry.candidates.values.toList(growable: false),
+      );
 
   UnmodifiableListView<NotificationItem> get notifications {
-    final items = _session.registry.notifications.values.toList(growable: false)
-      ..sort((a, b) => b.time.compareTo(a.time));
-    return UnmodifiableListView(items);
+    return _cachedNotifications ??= UnmodifiableListView(
+      (_session.registry.notifications.values.toList(growable: false)
+            ..sort((a, b) => b.time.compareTo(a.time))),
+    );
   }
 
   UnmodifiableListView<AuditItem> get audit {
-    final items = _session.registry.auditLogs.values.toList(growable: false)
-      ..sort((a, b) => b.time.compareTo(a.time));
-    return UnmodifiableListView(items);
+    return _cachedAudit ??= UnmodifiableListView(
+      (_session.registry.auditLogs.values.toList(growable: false)
+            ..sort((a, b) => b.time.compareTo(a.time))),
+    );
   }
 
   UnmodifiableListView<ActivityItem> get activityTimeline {
-    final items = _session.registry.activityTimeline.values.toList(
-      growable: false,
-    )..sort((a, b) => b.time.compareTo(a.time));
-    return UnmodifiableListView(items);
+    return _cachedActivity ??= UnmodifiableListView(
+      (_session.registry.activityTimeline.values.toList(growable: false)
+            ..sort((a, b) => b.time.compareTo(a.time))),
+    );
   }
 
   Set<String> get savedSearches =>
       UnmodifiableSetView(_session.registry.savedSearches);
 
-  UnmodifiableListView<ChannelMetric> get channels => UnmodifiableListView(
-    _session.registry.channelMetrics.values.toList(growable: false),
-  );
+  UnmodifiableListView<ChannelMetric> get channels =>
+      _cachedChannels ??= UnmodifiableListView(
+        _session.registry.channelMetrics.values.toList(growable: false),
+      );
 
   List<SlaItem> get sla => _sla.getSlaItems();
 
-  int get activeCandidates => _analytics.getActiveCandidatesCount();
-  int get pendingFeedback => _analytics.getPendingFeedbackCount();
-  int get publishedRequisitions => _analytics.getPublishedRequisitionsCount();
-  int get pendingApprovals => _approval.getPendingApprovalsCount();
-  int get talentPoolCount => candidates.where((c) => c.talentPool).length;
+  int get activeCandidates =>
+      _cachedActiveCandidates ??= _analytics.getActiveCandidatesCount();
+  int get pendingFeedback =>
+      _cachedPendingFeedback ??= _analytics.getPendingFeedbackCount();
+  int get publishedRequisitions =>
+      _cachedPublishedRequisitions ??= _analytics.getPublishedRequisitionsCount();
+  int get pendingApprovals =>
+      _cachedPendingApprovals ??= _approval.getPendingApprovalsCount();
+  int get talentPoolCount => _cachedTalentPoolCount ??=
+      candidates.where((c) => c.talentPool).length;
   int sourceCount(String source) =>
       candidates.where((candidate) => candidate.source == source).length;
 
-  int get managerOpenRequisitions =>
+  int get managerOpenRequisitions => _cachedManagerOpenRequisitions ??=
       requisitions.where((r) => r.stage != RequisitionStage.closed).length;
-  
-  int get newRequisitionsCount =>
+
+  int get newRequisitionsCount => _cachedNewRequisitions ??=
       requisitions.where((r) => r.stage == RequisitionStage.hrReview).length;
 
-  int get managerDecisionReadyCandidates => candidates
-      .where(
-        (c) =>
-            c.stage == ApplicationStage.hrReview ||
-            c.stage == ApplicationStage.interview,
-      )
-      .length;
-  int get managerUpcomingInterviews => candidates
-      .where((c) => c.stage == ApplicationStage.interview && !c.confirmed)
-      .length;
+  int get managerDecisionReadyCandidates => _cachedManagerDecisionReady ??=
+      candidates
+          .where(
+            (c) =>
+                c.stage == ApplicationStage.hrReview ||
+                c.stage == ApplicationStage.interview,
+          )
+          .length;
+  int get managerUpcomingInterviews => _cachedManagerUpcomingInterviews ??=
+      candidates
+          .where((c) => c.stage == ApplicationStage.interview && !c.confirmed)
+          .length;
 
   Candidate get candidatePortalCandidate => candidates.firstWhere(
     (candidate) => candidate.id == candidatePortalCandidateId,
@@ -250,12 +354,14 @@ class DemoStore extends ChangeNotifier {
   );
 
   List<Application> applicationsForCandidate(Candidate candidate) {
-    final items =
-        _session.registry.applications.values
-            .where((application) => application.candidateId == candidate.id)
-            .toList(growable: false)
-          ..sort((a, b) => b.appliedAt.compareTo(a.appliedAt));
-    return List.unmodifiable(items);
+    return _applicationCache.putIfAbsent(candidate.id, () {
+      final items =
+          _session.registry.applications.values
+              .where((application) => application.candidateId == candidate.id)
+              .toList(growable: false)
+            ..sort((a, b) => b.appliedAt.compareTo(a.appliedAt));
+      return List.unmodifiable(items);
+    });
   }
 
   String applicationReferenceFor(Candidate candidate) {
@@ -349,6 +455,7 @@ class DemoStore extends ChangeNotifier {
       role: () => role,
     );
     _commits = session.events.on<CommittedDomainEvent>().listen((_) {
+      _invalidateCache();
       notifyListeners();
     });
   }
@@ -359,6 +466,7 @@ class DemoStore extends ChangeNotifier {
     _session.dispose();
     _attachSession(DemoSession.seeded());
     candidatePortalCandidateId = 'CAN-1002';
+    _invalidateCache();
     notifyListeners();
   }
 
@@ -443,7 +551,7 @@ class DemoStore extends ChangeNotifier {
       publishedChannels: draft.publishingChannels,
     );
     _session.registry.requisitions[updated.id] = updated;
-    notifyListeners();
+    _notifyDirectMutation();
   }
 
   void moveCandidate(

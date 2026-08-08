@@ -58,40 +58,55 @@ class EnterpriseTopBar extends StatelessWidget {
                     compact: compact,
                   ),
                 ),
-                if (!medium)
-                  SizedBox(
-                    width: 344,
-                    child: _SearchButton(onPressed: onOpenSearch),
-                  )
-                else
-                  IconButton(
-                    tooltip: context.l10n.text(AppString.openSearch),
-                    onPressed: onOpenSearch,
-                    icon: const Icon(Icons.search_rounded),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (!medium)
+                        SizedBox(
+                          width: 400,
+                          child: _SearchButton(onPressed: onOpenSearch),
+                        )
+                      else
+                        IconButton(
+                          tooltip: context.l10n.text(AppString.openSearch),
+                          onPressed: onOpenSearch,
+                          icon: const Icon(Icons.search_rounded),
+                        ),
+                    ],
                   ),
-                const SizedBox(width: 6),
-                Semantics(
-                  button: true,
-                  label: context.l10n.unreadCount(context, unread),
+                ),
+                IconButton(
+                  tooltip: 'Calendar',
+                  onPressed: () {},
+                  icon: const Icon(Icons.calendar_today_outlined, size: 20, color: Color(0xff455964)),
+                ),
+                const SizedBox(width: 8),
+                Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text(unread.toString()),
+                  backgroundColor: const Color(0xffF59E0B),
                   child: IconButton(
                     tooltip: context.l10n.text(AppString.notificationHub),
                     onPressed: onOpenNotifications,
-                    icon: Badge(
-                      isLabelVisible: unread > 0,
-                      label: Text(
-                        MaterialLocalizations.of(context).formatDecimal(unread),
-                      ),
-                      child: const Icon(Icons.notifications_none_rounded),
-                    ),
+                    icon: const Icon(Icons.notifications_none_rounded, size: 22, color: Color(0xff455964)),
                   ),
                 ),
-                if (!compact) ...[
-                  _LanguageControl(store: store),
-                  const SizedBox(width: 4),
-                ],
-                RoleMenu(store: store, compact: medium),
-                const SizedBox(width: 4),
-                _AccountMenu(store: store),
+                const SizedBox(width: 8),
+                Badge(
+                  isLabelVisible: true,
+                  label: const Text('3'),
+                  backgroundColor: const Color(0xffF59E0B),
+                  child: IconButton(
+                    tooltip: 'Messages',
+                    onPressed: () {},
+                    icon: const Icon(Icons.mail_outline_rounded, size: 22, color: Color(0xff455964)),
+                  ),
+                ),
+                const SizedBox(width: 24),
+                Container(width: 1, height: 32, color: context.tokens.borderSubtle),
+                const SizedBox(width: 24),
+                Image.asset('assets/branding/cchf_57357_logo.jpeg', height: 36),
               ],
             );
           },

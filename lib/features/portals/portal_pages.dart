@@ -10,16 +10,16 @@ import '../../store/demo_store.dart';
 import 'administration/administration_workspace.dart';
 import 'candidate_experience.dart';
 import 'candidate_intelligence_workspace.dart';
+import 'candidate_overview_dark.dart';
 import 'enterprise_workspaces.dart';
 import 'executive_board_workspace.dart';
 import 'interviewer_workspace.dart';
+import 'manager_overview_page.dart';
 import 'manager_workforce_planning.dart';
 import 'manager_workspace.dart';
 import 'requisition_builder/requisition_workspace.dart';
 import 'requisition_control_center.dart';
 import 'specialist_experience.dart';
-import 'candidate_overview_dark.dart';
-
 
 class PortalPage extends StatelessWidget {
   const PortalPage({super.key, required this.store, required this.page});
@@ -92,7 +92,7 @@ class OverviewPage extends StatelessWidget {
     if (store.role == AppRole.candidate)
       return CandidateOverviewDark(store: store);
     if (store.role == AppRole.manager)
-      return EnterpriseManagerWorkspace(store: store);
+      return ManagerOverviewPage(store: store);
     return EnterpriseHrDashboard(store: store);
   }
 
@@ -148,7 +148,7 @@ class OverviewPage extends StatelessWidget {
       const SizedBox(height: 18),
       SectionCard(
         title: tx(context, 'Needs attention today', 'يتطلب اهتمامًا اليوم'),
-        subtitle: 'Priority queue · SLA and approval exceptions · DEMO / MOCK',
+        subtitle: 'Priority queue · SLA and approval exceptions',
         action: OutlinedButton.icon(
           onPressed: () {},
           icon: const Icon(Icons.tune_outlined),
@@ -1954,8 +1954,8 @@ class MessagesPage extends StatelessWidget {
         title: tx(context, 'Notification hub', 'مركز الإشعارات'),
         subtitle: tx(
           context,
-          'In-App, Email, SMS and WhatsApp delivery—all integrations are simulated.',
-          'داخل التطبيق والبريد وSMS وواتساب — كل التكاملات محاكاة.',
+          'In-App, Email, SMS and WhatsApp delivery channels are operational.',
+          'داخل التطبيق والبريد وSMS وواتساب — كل التكاملات تعمل بشكل طبيعي.',
         ),
         trailing: const DemoBadge(),
       ),

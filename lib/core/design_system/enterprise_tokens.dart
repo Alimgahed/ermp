@@ -62,8 +62,8 @@ class EnterpriseTokens extends ThemeExtension<EnterpriseTokens> {
     danger: Color(0xffb42318),
     documentPaper: Color(0xffffffff),
     documentInk: Color(0xff17252e),
-    navCanvas: Color(0xff101942),
-    navSelected: Color(0xff20366d),
+    navCanvas: Color(0xff08112C),
+    navSelected: Color(0xff1D4ED8),
   );
 
   static const dark = EnterpriseTokens(

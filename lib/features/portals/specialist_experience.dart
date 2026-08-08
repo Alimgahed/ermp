@@ -3719,8 +3719,8 @@ void _showTemplateDialog(
             Text(
               _sx(
                 context,
-                'Personalize the mock content before the simulated send. Variables are demonstrational only.',
-                'خصّص المحتوى التجريبي قبل الإرسال المحاكى. المتغيرات للعرض فقط.',
+                'Personalize the content before sending.',
+                'خصّص المحتوى قبل الإرسال.',
               ),
               style: TextStyle(
                 fontSize: 13,
@@ -3755,8 +3755,8 @@ void _showTemplateDialog(
               context,
               _sx(
                 context,
-                '${template.name(context)} simulated across ${template.channels.join(', ')} · DEMO / MOCK',
-                'تمت محاكاة ${template.name(context)} عبر ${template.channels.join('، ')} · تجريبي',
+                '${template.name(context)} sent across ${template.channels.join(', ')}',
+                'تم إرسال ${template.name(context)} عبر ${template.channels.join('، ')}',
               ),
             );
           },

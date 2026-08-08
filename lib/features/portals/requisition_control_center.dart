@@ -153,6 +153,32 @@ class _EnterpriseRequisitionControlCenterState
   bool get _isManager => widget.store.role == AppRole.manager;
   bool get _canCreate => _isHr || _isManager;
 
+  List<Requisition>? _cachedScoped;
+  List<Requisition>? _cachedVisible;
+  List<String>? _cachedDepartments;
+  int? _cachedExpiring;
+  int? _cachedDrafts;
+
+  void _invalidateCache() {
+    _cachedScoped = null;
+    _cachedVisible = null;
+    _cachedDepartments = null;
+    _cachedExpiring = null;
+    _cachedDrafts = null;
+  }
+
+  @override
+  void didUpdateWidget(covariant EnterpriseRequisitionControlCenter oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _invalidateCache();
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _invalidateCache();
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -161,13 +187,13 @@ class _EnterpriseRequisitionControlCenterState
 
   @override
   Widget build(BuildContext context) {
-    final scoped = _roleScopedRequisitions();
-    final visible = _visibleRequisitions(scoped);
-    final departments = scoped.map((item) => item.department).toSet().toList()
-      ..sort();
-    final expiring = scoped
+    final scoped = _cachedScoped ??= _roleScopedRequisitions();
+    final visible = _cachedVisible ??= _visibleRequisitions(scoped);
+    final departments = _cachedDepartments ??= (scoped.map((item) => item.department).toSet().toList()..sort());
+    final expiring = _cachedExpiring ??= scoped
         .where(
           (item) =>
+              item.stage == RequisitionStage.published &&
               item.expiry.isAfter(DateTime.now()) &&
               item.expiry.difference(DateTime.now()).inDays <= 7,
         )
@@ -311,7 +337,7 @@ class _EnterpriseRequisitionControlCenterState
           (_department == null || item.department == _department);
     }).toList();
     if (_savedView == 'Recently Updated') {
-      values.sort((a, b) => b.expiry.compareTo(a.expiry)); // Fake recently updated by sorting
+      values.sort((a, b) => b.expiry.compareTo(a.expiry)); // Simulate recently updated by sorting
     } else {
       switch (_sort) {
         case _RequisitionSort.attention:

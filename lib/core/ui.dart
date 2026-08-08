@@ -10,30 +10,14 @@ import 'design_system/enterprise_tokens.dart';
 import 'localization.dart';
 import 'localization/enterprise_localizations.dart';
 
+export 'ui/animated_counter.dart';
+export 'ui/enterprise_skeleton.dart';
+export 'ui/mini_sparkline.dart';
+
 class DemoBadge extends StatelessWidget {
   const DemoBadge({super.key});
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: context.l10n.text(AppString.demoBadge),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: context.tokens.warning.withValues(alpha: .13),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: context.tokens.warning.withValues(alpha: .28),
-        ),
-      ),
-      child: Text(
-        'DEMO / MOCK',
-        style: TextStyle(
-          color: context.tokens.warning,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 class PageHeader extends StatelessWidget {

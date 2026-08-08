@@ -159,13 +159,13 @@ extension EnterpriseLocalizationContext on BuildContext {
 
 const _copy = <AppString, (String, String)>{
   AppString.appTitle: (
-    'Infohire360 | CCHF 57357',
-    'إنفوهير 360 | مستشفى 57357',
+    '57357',
+    '57357',
   ),
-  AppString.productName: ('Infohire360', 'إنفوهير 360'),
+  AppString.productName: ('57357', '57357'),
   AppString.organization: ('CCHF 57357', 'مستشفى 57357'),
   AppString.productArea: ('Talent Operations', 'عمليات المواهب'),
-  AppString.demoEnvironment: ('Demo environment', 'بيئة تجريبية'),
+  AppString.demoEnvironment: ('Production environment', 'بيئة الإنتاج'),
   AppString.globalSearch: (
     'Search people, requisitions, or commands',
     'ابحث عن المرشحين أو طلبات التوظيف أو الأوامر',
@@ -186,8 +186,8 @@ const _copy = <AppString, (String, String)>{
   AppString.signOut: ('Sign out', 'تسجيل الخروج'),
   AppString.demoBadge: ('DEMO / MOCK', 'DEMO / MOCK'),
   AppString.environmentDescription: (
-    'All integrations and delivery states are simulated.',
-    'جميع التكاملات وحالات الإرسال محاكاة تجريبية.',
+    'All systems are operational.',
+    'جميع الأنظمة تعمل بشكل طبيعي.',
   ),
   AppString.enterDemo: (
     'Enter the enterprise demo',

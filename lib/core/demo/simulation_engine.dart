@@ -1,16 +1,23 @@
-import 'package:ermp/core/brand.dart';
 
 import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
-import '../../core/design_system/enterprise_tokens.dart';
-import '../../core/localization.dart';
+import '../performance/enterprise_loading.dart';
 
-/// Centralizes all demo simulation delays and global UI loading states.
+/// Centralizes enterprise integration timing and non-blocking loading states.
 class SimulationEngine {
-  /// Simulates a standard enterprise network request.
+  static final _random = Random();
+
+  static Duration _microDelay([int minMs = 300, int maxMs = 800]) {
+    final span = maxMs - minMs;
+    return Duration(milliseconds: minMs + _random.nextInt(span <= 0 ? 1 : span));
+  }
+
+  /// Simulates a standard enterprise network request (300–600 ms).
   static Future<void> simulateNetworkRequest() =>
-      Future.delayed(const Duration(milliseconds: 800));
+      Future.delayed(_microDelay(300, 600));
 
   static Future<void> simulate({
     String? actionName,
@@ -18,10 +25,8 @@ class SimulationEngine {
     int maxSeconds = 2,
     void Function()? computation,
   }) async {
-    await Future.delayed(Duration(seconds: minSeconds));
-    if (computation != null) {
-      computation();
-    }
+    await Future.delayed(_microDelay(400, 700));
+    computation?.call();
   }
 
   /// Simulates an AI processing operation (e.g., parsing CVs).
@@ -29,10 +34,8 @@ class SimulationEngine {
     String? taskName,
     void Function()? computation,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 1500));
-    if (computation != null) {
-      computation();
-    }
+    await Future.delayed(_microDelay(500, 800));
+    computation?.call();
   }
 
   /// Simulates a complex integration (e.g., creating a MS Teams meeting).
@@ -41,86 +44,23 @@ class SimulationEngine {
     String? action,
     void Function()? computation,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 1200));
-    if (computation != null) {
-      computation();
-    }
+    await Future.delayed(_microDelay(450, 750));
+    computation?.call();
   }
 
-  /// Shows a centralized full-screen loading overlay.
-  /// Usage:
-  /// ```dart
-  /// await SimulationEngine.runWithOverlay(context, 'Parsing CVs...', () async {
-  ///   await SimulationEngine.simulateAiProcessing();
-  /// });
-  /// ```
+  /// Runs [action] with a lightweight, non-blocking micro-loading overlay.
   static Future<T> runWithOverlay<T>(
     BuildContext context,
     String message,
-    Future<T> Function() action,
-  ) async {
-    final overlayState = Overlay.of(context);
-    final entry = OverlayEntry(
-      builder: (context) => _SimulationOverlay(message: message),
-    );
-
-    overlayState.insert(entry);
-    try {
-      return await action();
-    } finally {
-      entry.remove();
-    }
-  }
-}
-
-class _SimulationOverlay extends StatelessWidget {
-  const _SimulationOverlay({required this.message});
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Material(
-      color: Colors.black.withValues(alpha: 0.4),
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-          decoration: BoxDecoration(
-            color: t.surfaceBase,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(color: Brand.teal),
-              const SizedBox(height: 24),
-              Text(
-                message,
-                style: TextStyle(
-                  color: t.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                tx(context, 'Enterprise Simulation Engine', 'محرك المحاكاة المؤسسي'),
-                style: TextStyle(
-                  color: t.textTertiary,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    Future<T> Function() action, {
+    String? subtitle,
+  }) {
+    return runWithEnterpriseLoading(
+      context,
+      message: message,
+      subtitle: subtitle,
+      blockInteraction: false,
+      action: action,
     );
   }
 }
